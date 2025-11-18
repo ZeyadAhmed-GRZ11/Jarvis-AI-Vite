@@ -1,92 +1,127 @@
+
 export function speak(text) {
   const text_speak = new SpeechSynthesisUtterance(text);
   text_speak.rate = 1;
   text_speak.volume = 1;
   text_speak.pitch = 1;
-  window.speechSynthesis.cancel(); // إلغاء أي كلام سابق قبل البدء
+  window.speechSynthesis.cancel();
   window.speechSynthesis.speak(text_speak);
 }
 
-// تحية حسب الوقت
 export function wishMe() {
-  const day = new Date();
-  const hour = day.getHours();
+  speak("Initializing JARVIS...");
+  speak("AI System is activated...");
 
-  if (hour >= 0 && hour < 12) {
+  const hour = new Date().getHours();
+  if (hour < 12) {
     speak("Good Morning Boss...");
-  } else if (hour >= 12 && hour < 17) {
+  } else if (hour < 17) {
     speak("Good Afternoon Master...");
   } else {
     speak("Good Evening Sir...");
   }
 }
 
-// أوامر جارفيس
-export function takeCommand(message, setContent) {
-  if (message.includes("jarvis") || message.includes("jervis") || message.includes("hey")) {
-    speak("Hello Sir, How May I Help You?");
-  } else if (message.includes("open google")) {
-    window.open("https://google.com", "_blank");
-    speak("Opening Google...");
-  } else if (message.includes("open youtube")) {
-    window.open("https://youtube.com", "_blank");
-    speak("Opening Youtube...");
-  } else if (message.includes("open facebook")) {
-    window.open("https://facebook.com", "_blank");
-    speak("Opening Facebook...");
-  } else if (message.includes("time")) {
-    const time = new Date().toLocaleString(undefined, { hour: "numeric", minute: "numeric" });
-    speak("The current time is " + time);
-  } else if (message.includes("date")) {
-    const date = new Date().toLocaleString(undefined, { month: "short", day: "numeric" });
-    speak("Today's date is " + date);
-  } else if (message.includes("stop system")) {
+export function StopSystem(message, setContent) {
+  if (message.includes("protocol") || message.includes("stop system")) {
     setContent("Closing system...");
     speak("System shutting down... Goodbye!");
     setTimeout(() => {
-      window.location.href = "about:blank"; 
+      window.location.href = "about:blank";
     }, 2000);
   } else {
-    window.open(`https://www.google.com/search?q=${message.replace(" ", "+")}`, "_blank");
-    speak("I found some information for " + message + " on Google");
+    speak("Something went wrong, Sir.");
   }
 }
 
-// ردود إضافية
+function openSite(url, label) {
+  window.open(url, "_blank");
+  speak(`Opening ${label}...`);
+}
+
+export function takeCommand(message, setContent) {
+  const msg = message.toLowerCase();
+
+  if (msg.includes("jarvis") || msg.includes("jervis") || msg.includes("hey")) {
+    speak("Hello Sir, How May I Help You?");
+  } else if (msg.includes("open google")) {
+    openSite("https://google.com", "Google");
+  } else if (msg.includes("open youtube")) {
+    openSite("https://youtube.com", "Youtube");
+  } else if (msg.includes("open facebook")) {
+    openSite("https://facebook.com", "Facebook");
+  } else if (msg.includes("open pixels")) {
+    openSite("https://www.pexels.com/", "Pexels");
+  } else if (msg.includes("github")) {
+    openSite("https://github.com/ZeyadAhmed-GRZ11", "GitHub");
+  } else if (msg.includes("sketchfab")) {
+    openSite("https://sketchfab.com", "Sketchfab");
+  } else if (msg.includes("time")) {
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    speak(`The current time is ${time}`);
+  } else if (msg.includes("date")) {
+    const date = new Date().toLocaleDateString([], { month: "short", day: "numeric" });
+    speak(`Today's date is ${date}`);
+  } else if (
+    msg.includes("what is") ||
+    msg.includes("who is") ||
+    msg.includes("what are")
+  ) {
+    const query = encodeURIComponent(msg); // Encode the entire message
+    window.open(`https://www.google.com/search?q=${query}`, "_blank");
+    speak(`This is what I found on the internet regarding ${message}`);
+  } else if (msg.includes("stop system") || msg.includes("protocol zero")) {
+    StopSystem(msg, setContent);
+  } else {
+    const query = encodeURIComponent(msg);
+    window.open(`https://www.google.com/search?q=${query}`, "_blank");
+    speak(`I found some information for ${message} on Google`);
+  }
+}
+
 export function calls(message) {
-  if (message.includes("thank you") || message.includes("thanks")) {
+  const msg = message.toLowerCase();
+  if (msg.includes("thank you") || msg.includes("thanks")) {
     speak("My Pleasure Sir...");
-  } else if (message.includes("who are you")) {
+  } else if (msg.includes("tell me who are you")) {
     speak("I am your assistant sir...");
   }
 }
 
-// التعرف الصوتي مع ميزة الانتظار دقيقة قبل أمر جديد
+let canTakeCommand = true;
+
 export function initRecognition(setContent) {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
   const recognition = new SpeechRecognition();
 
-  // نخلي النظام يستنى دقيقة قبل استقبال أمر جديد
-  let canTakeCommand = true;
-
   recognition.onresult = (event) => {
-    if (!canTakeCommand) {
+    // قراءة قيمة cooldown من localStorage
+    const savedCooldown = localStorage.getItem("jarvis_cooldown");
+    const cooldown = savedCooldown ? Number(savedCooldown) : 30000; // افتراضي 30 ثانية
+
+    if (!canTakeCommand && cooldown !== 0) {
       setContent("Please wait... System cooling down.");
       return;
     }
 
-    const currentIndex = event.resultIndex;
-    const transcript = event.results[currentIndex][0].transcript;
+    const transcript = event.results[event.resultIndex][0].transcript;
     setContent(transcript);
 
-    takeCommand(transcript.toLowerCase(), setContent);
-    calls(transcript.toLowerCase());
+    takeCommand(transcript, setContent);
+    calls(transcript);
 
-    canTakeCommand = false;
-    setTimeout(() => {
+    // تطبيق منطق الانتظار حسب قيمة cooldown
+    if (cooldown === 0) {
       canTakeCommand = true;
       setContent("System ready for next command.");
-    }, 60000); // 60000ms = دقيقة واحدة
+    } else {
+      canTakeCommand = false;
+      setTimeout(() => {
+        canTakeCommand = true;
+        setContent("System ready for next command.");
+      }, cooldown);
+    }
   };
 
   recognition.addEventListener("end", () => {
