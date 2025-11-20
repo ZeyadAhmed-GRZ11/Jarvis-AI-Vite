@@ -5,6 +5,7 @@ import Jarvis from './pages/Jarvis';
 import Settings from './pages/Settings';
 
 export default function App() {
+  
   return (
     <div className="app">
       <Sidebar />

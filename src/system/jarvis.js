@@ -8,6 +8,23 @@ export function speak(text) {
   window.speechSynthesis.speak(text_speak);
 }
 
+export function CheckMyBirthday(){
+   const saveMyBirthday = localStorage.getItem("jarvis_birthday");
+   if(!saveMyBirthday) return;
+
+   const today = new Date();
+   const day = today.getDate();
+   const month = today.getMonth() + 1;
+
+   const [year, savemonth, saveday] = saveMyBirthday.split("-");
+
+  const sir = localStorage.getItem("jarvis_username");
+
+   if(Number(saveday) == day && Number(savemonth) == month){
+      speak(` Happy Birthday my Boss!, ${sir} I wish you a wonderful year ahead filled with success and happiness! `);
+   }
+}
+
 export function wishMe() {
   speak("Initializing JARVIS...");
   speak("AI System is activated...");
@@ -20,6 +37,8 @@ export function wishMe() {
   } else {
     speak("Good Evening Sir...");
   }
+
+  CheckMyBirthday();
 }
 
 export function StopSystem(message, setContent) {

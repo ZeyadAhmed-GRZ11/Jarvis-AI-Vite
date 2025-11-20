@@ -2,7 +2,8 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { NavLink } from "react-router-dom";
-import React from "react";
+import logoai from "../../public/logoai.jpg";
+import "../assets/style.css";
 
 function Sidebar() {
   return (
@@ -39,6 +40,9 @@ function Sidebar() {
           <h5 className="offcanvas-title" id="sidebarLabel">
             JARVIS
           </h5>
+
+          <img src={logoai} alt="AI" id="logoai" width={40} />
+
           <button
             type="button"
             className="btn-close btn-close-white"
